@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>AM STUDIO | Tech & Fashion</title>
+    <!-- Chart.js CDN for reach graph -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome 6 (free icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        /* ---------- DARK BACKGROUND ---------- */
+        body {
+            background: #000000;
+            min-height: 100vh;
+        }
+
+        /* ---------- SPLASH / ANIMATION OVERLAY ---------- */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+            backdrop-filter: blur(2px);
+        }
+
+        .splash-logo {
+            text-align: center;
+            animation: fadeScale 1.2s cubic-bezier(0.2, 0.9, 0.4, 1.1) forwards;
+        }
+
+        .splash-logo img {
+            width: 100px;
+            height: 100px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 12px rgba(255,180,70,0.6));
+        }
+
+        .splash-logo h1 {
+            font-size: 2.4rem;
+            margin-top: 1rem;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #FFD89B, #C7E9FB);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 700;
+        }
+
+        /* New static tagline */
+        .splash-tagline {
+            margin-top: 1rem;
+            font-size: 1.1rem;
+            font-weight: 400;
+            color: #ffb347;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            opacity: 0;
+            animation: fadeInText 0.8s ease forwards 0.5s;
+        }
+
+        @keyframes fadeInText {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeScale {
+            0% { opacity: 0; transform: scale(0.85); }
+            30% { opacity: 1; transform: scale(1.05); }
+            70% { opacity: 1; transform: scale(1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Hide splash after animation */
+        .splash-hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        /* ---------- MAIN APP (initially hidden) ---------- */
+        .main-app {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .main-app.visible {
+            display: block;
+            opacity: 1;
+        }
+
+        /* Container & header */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1rem 2rem 3rem;
+        }
+
+        /* Header with logo + search (dark glass) */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.2rem;
+            margin-bottom: 2.5rem;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(12px);
+            padding: 0.8rem 2rem;
+            border-radius: 60px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .logo-area:hover {
+            transform: scale(1.02);
+        }
+        .logo-img {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #2d2d44;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,180,71,0.5);
+        }
+        .logo-text {
+            font-size: 1.7rem;
+            font-weight: 800;
+            background: linear-gradient(120deg, #FFD89B, #FFB347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .search-wrapper {
+            flex: 1;
+            max-width: 450px;
+            position: relative;
+        }
+        .search-wrapper i {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #aaaaaa;
+        }
+        #searchInput {
+            width: 100%;
+            padding: 14px 20px 14px 48px;
+            border: none;
+            background: #1e1e2a;
+            border-radius: 50px;
+            font-size: 1rem;
+            color: #f0f0f0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+            border: 1px solid #333;
+        }
+        #searchInput:focus {
+            outline: none;
+            border-color: #ffb347;
+            box-shadow: 0 0 0 3px rgba(255,180,71,0.3);
+            background: #2a2a38;
+        }
+        #searchInput::placeholder {
+            color: #aaa;
+        }
+
+        .refresh-btn {
+            background: #2a2a3a;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 30px;
+            color: #ffb347;
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .refresh-btn:hover {
+            background: #3a3a4e;
+            transform: rotate(20deg);
+        }
+
+        /* Products Grid */
+        .section-title {
+            font-size: 1.7rem;
+            margin: 1.2rem 0 1rem;
+            font-weight: 600;
+            border-left: 6px solid #ffb347;
+            padding-left: 1rem;
+            color: #f0f0f0;
+        }
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+        .product-card {
+            background: #121212;
+            border-radius: 28px;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            box-shadow: 0 12px 24px -12px rgba(0,0,0,0.6);
+            cursor: default;
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            flex-direction: column;
+        }
+        .product-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 25px 30px -12px rgba(0,0,0,0.5);
+            border-color: rgba(255,180,71,0.3);
+        }
+        .product-img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            background: #1e1e2a;
+            transition: 0.2s;
+        }
+        .product-info {
+            padding: 1.2rem 1rem 1rem;
+            flex: 1;
+        }
+        .product-name {
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-bottom: 6px;
+            color: #f5f5f5;
+        }
+        .product-category {
+            display: inline-block;
+            background: #2a2a3a;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #ffcd7e;
+            margin: 8px 0;
+        }
+        .product-price {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #ffb347;
+            margin: 8px 0 4px;
+        }
+        .product-price span {
+            font-size: 0.9rem;
+            font-weight: 400;
+            color: #aaa;
+        }
+        .product-info small {
+            color: #9ca3af;
+            display: block;
+            margin-bottom: 12px;
+        }
+        .order-btn {
+            display: block;
+            background: #25D366;
+            color: #fff;
+            text-align: center;
+            padding: 10px;
+            margin: 0 1rem 1.2rem 1rem;
+            border-radius: 40px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: 0.2s;
+            font-size: 0.9rem;
+            border: none;
+            cursor: pointer;
+        }
+        .order-btn:hover {
+            background: #128C7E;
+            transform: scale(1.02);
+        }
+        .no-products {
+            text-align: center;
+            padding: 4rem;
+            background: #121212;
+            border-radius: 40px;
+            color: #aaa;
+            border: 1px solid #2a2a2a;
+        }
+        .loader {
+            text-align: center;
+            padding: 3rem;
+            font-size: 1.3rem;
+            color: #ffb347;
+        }
+
+        /* ----- MODALS (password & dashboard) - keep light for readability ----- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+            z-index: 3000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.25s ease;
+        }
+        .modal-overlay.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal-card {
+            background: #1e1e2e;
+            max-width: 450px;
+            width: 90%;
+            border-radius: 2rem;
+            padding: 2rem 1.8rem;
+            text-align: center;
+            box-shadow: 0 40px 50px rgba(0,0,0,0.5);
+            animation: modalPop 0.3s;
+            border: 1px solid #ffb34740;
+        }
+        .modal-card h3 {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            color: #ffb347;
+        }
+        .modal-card p {
+            color: #ccc;
+        }
+        .modal-card input {
+            width: 100%;
+            padding: 14px;
+            margin: 1rem 0;
+            border: 1px solid #444;
+            border-radius: 50px;
+            font-size: 1rem;
+            background: #0f0f17;
+            color: white;
+        }
+        .modal-card button {
+            background: #ffb347;
+            color: #121212;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: bold;
+            margin: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .modal-card button:hover {
+            background: #ff9f2c;
+        }
+        .dashboard-card {
+            max-width: 800px;
+            width: 90%;
+            background: #1e1e2e;
+            border-radius: 2rem;
+            padding: 1.8rem;
+        }
+        .dashboard-card canvas {
+            max-height: 320px;
+            width: 100%;
+            background: #ffffff10;
+            border-radius: 20px;
+        }
+        .close-dash {
+            background: #ef4444;
+            color: white;
+        }
+        .close-dash:hover {
+            background: #dc2626;
+        }
+        .reach-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1.2rem;
+            font-size: 0.9rem;
+            background: #0a0a12;
+            padding: 0.8rem;
+            border-radius: 40px;
+            color: #ddd;
+        }
+        @keyframes modalPop {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        footer {
+            text-align: center;
+            margin-top: 4rem;
+            padding: 1rem;
+            color: #7e7e8e;
+            font-size: 0.8rem;
+        }
+        @media (max-width: 680px) {
+            .container { padding: 1rem; }
+            .header { flex-direction: column; align-items: stretch; border-radius: 32px; }
+            .search-wrapper { max-width: 100%; }
+            .logo-area { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- SPLASH ANIMATION with AM STUDIO logo & new tagline -->
+<div class="splash-screen" id="splashScreen">
+    <div class="splash-logo">
+        <img src="https://i.ibb.co/HfLPqzTN/logo.jpg" alt="AM STUDIO Logo" onerror="this.src='https://placehold.co/100x100/ffb347/121212?text=AM'">
+        <h1>AM STUDIO</h1>
+        <div class="splash-tagline">WHERE QUALITY MEETS YOUR LIFESTYLE!</div>
+    </div>
+</div>
+
+<!-- MAIN APPLICATION -->
+<div class="main-app" id="mainApp">
+    <div class="container">
+        <div class="header">
+            <div class="logo-area" id="logoTriggerBtn">
+                <img class="logo-img" src="https://i.ibb.co/HfLPqzTN/logo.jpg" alt="AM STUDIO" onerror="this.src='https://placehold.co/50x50/ffb347/121212?text=AM'">
+                <div class="logo-text">AM STUDIO</div>
+            </div>
+            <div class="search-wrapper">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Search watches, jewellery, gadgets...">
+            </div>
+            <button class="refresh-btn" id="refreshProductsBtn" title="Refresh products from Google Sheets"><i class="fas fa-sync-alt"></i></button>
+        </div>
+
+        <div class="section-title">
+            <i class="fas fa-sparkle" style="margin-right: 10px; color:#ffb347;"></i> Premium Collection
+        </div>
+        <div id="productsContainer">
+            <div class="loader"><i class="fas fa-spinner fa-pulse"></i> Loading stunning products...</div>
+        </div>
+        <footer>
+            <i class="fas fa-chart-line"></i> Reach insights | Tap logo (Admin) 
+        </footer>
+    </div>
+</div>
+
+<!-- PASSWORD MODAL (hidden dashboard access) -->
+<div id="passwordModal" class="modal-overlay">
+    <div class="modal-card">
+        <i class="fas fa-lock" style="font-size: 2.5rem; color:#ffb347;"></i>
+        <h3>Admin Access</h3>
+        <p>Enter password to open dashboard</p>
+        <input type="password" id="adminPassword" placeholder="Password" autocomplete="off">
+        <div>
+            <button id="submitPasswordBtn">Unlock</button>
+            <button id="closePasswordBtn">Cancel</button>
+        </div>
+        <!-- demo pass hint removed -->
+    </div>
+</div>
+
+<!-- DASHBOARD MODAL (graph & reach) -->
+<div id="dashboardModal" class="modal-overlay">
+    <div class="modal-card dashboard-card">
+        <h3><i class="fas fa-chart-simple"></i> 📊 Website Reach Dashboard</h3>
+        <div class="reach-stats">
+            <span><i class="fas fa-calendar-week"></i> Last 7 days views</span>
+            <span><i class="fas fa-chart-line"></i> Daily traffic</span>
+        </div>
+        <canvas id="reachChart" width="400" height="250" style="max-height: 280px;"></canvas>
+        <div style="margin-top: 18px; font-size: 13px; background:#0a0a12; padding: 8px; border-radius: 20px; color:#aaa;">
+            💡 Reach = total page loads (tracked locally). Each visit increments today's counter.
+        </div>
+        <button id="closeDashboardBtn" class="close-dash">Close Dashboard</button>
+    </div>
+</div>
+
+<script>
+    // ----------------------------- CONFIGURATION ---------------------------------
+    // 🔹 GOOGLE SHEETS CSV LINK (UPDATED WITH USER'S ACTUAL LINK)
+    const GOOGLE_SHEETS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR2x5CzfF5IjkuF0e89TWsUl7XvtDB5ysG-CoquwGrdOb_izJmBzCkgytd9206BkeAX6SsRLI_QEAyA/pub?output=csv";
+    // ^^ CSV export link generated from user's published sheet.
+    
+    // IMPORTANT: Your sheet must have these columns in first row:
+    // name, category, price, image, description, whatsapp_link
+
+    let allProducts = [];            
+    let currentChart = null;        
+
+    // ------------------------- WEBSITE REACH (localStorage tracking) -------------------------
+    function trackAndGetReachData() {
+        let reachDB = localStorage.getItem("amstudio_reach");
+        if (!reachDB) {
+            reachDB = {};
+        } else {
+            reachDB = JSON.parse(reachDB);
+        }
+        const today = new Date().toISOString().slice(0,10);
+        if (!reachDB[today]) {
+            reachDB[today] = 0;
+        }
+        reachDB[today] += 1;
+        const dates = Object.keys(reachDB).sort();
+        if(dates.length > 40) {
+            const toDelete = dates.slice(0, dates.length-40);
+            toDelete.forEach(d => delete reachDB[d]);
+        }
+        localStorage.setItem("amstudio_reach", JSON.stringify(reachDB));
+        return reachDB;
+    }
+
+    function getLast7DaysReach() {
+        const reachData = JSON.parse(localStorage.getItem("amstudio_reach") || "{}");
+        const labels = [];
+        const counts = [];
+        const today = new Date();
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date(today);
+            d.setDate(today.getDate() - i);
+            const dateStr = d.toISOString().slice(0,10);
+            const formattedLabel = `${d.getMonth()+1}/${d.getDate()}`;
+            labels.push(formattedLabel);
+            counts.push(reachData[dateStr] || 0);
+        }
+        return { labels, counts };
+    }
+
+    function renderReachChart() {
+        const canvas = document.getElementById('reachChart');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const { labels, counts } = getLast7DaysReach();
+        if (currentChart) {
+            currentChart.destroy();
+        }
+        currentChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Daily Reach (Visits)',
+                    data: counts,
+                    backgroundColor: 'rgba(255, 180, 71, 0.2)',
+                    borderColor: '#ffb347',
+                    borderWidth: 3,
+                    tension: 0.3,
+                    fill: true,
+                    pointBackgroundColor: '#ff8c42',
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    tooltip: { enabled: true },
+                    legend: { labels: { color: '#ddd' } }
+                },
+                scales: {
+                    y: { beginAtZero: true, title: { display: true, text: 'Number of views', color: '#ccc' }, ticks: { color: '#ccc' } },
+                    x: { ticks: { color: '#ccc' } }
+                }
+            }
+        });
+    }
+
+    // ---------- PRODUCTS: FETCH FROM GOOGLE SHEETS (CSV) ----------
+    async function fetchProductsFromSheet() {
+        try {
+            const response = await fetch(GOOGLE_SHEETS_CSV_URL);
+            if (!response.ok) throw new Error("Network error");
+            const csvText = await response.text();
+            const rows = csvText.split(/\r?\n/).filter(row => row.trim().length > 0);
+            if (rows.length < 2) throw new Error("Empty sheet");
+            const headers = rows[0].split(',').map(h => h.trim().toLowerCase());
+            const products = [];
+            for (let i = 1; i < rows.length; i++) {
+                const cols = rows[i].split(',').map(c => c.trim());
+                if (cols.length < 3) continue;
+                const product = {};
+                headers.forEach((header, idx) => {
+                    if (header === 'name') product.name = cols[idx] || "Unnamed";
+                    else if (header === 'category') product.category = cols[idx] || "General";
+                    else if (header === 'price') product.price = parseFloat(cols[idx]) || 0;
+                    else if (header === 'image') product.image = cols[idx] || "";
+                    else if (header === 'description') product.description = cols[idx] || "";
+                    else if (header === 'whatsapp_link') product.whatsappLink = cols[idx] || "#";
+                });
+                if (!product.name) continue;
+                // Improved image fallback: if image URL is missing or broken, use a reliable SVG placeholder
+                if (!product.image || product.image === "") {
+                    product.image = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%232a2a3a'/%3E%3Ctext x='50%25' y='50%25' font-size='24' fill='%23ffb347' text-anchor='middle' dy='.3em'%3E📷 No Image%3C/text%3E%3C/svg%3E";
+                }
+                if (!product.description) product.description = "Exclusive piece";
+                if (!product.whatsappLink) product.whatsappLink = "#";
+                products.push(product);
+            }
+            return products;
+        } catch (err) {
+            console.error("Sheet fetch error:", err);
+            return [];
+        }
+    }
+
+    // render products in grid, with search filter
+    function renderProducts(searchTerm = "") {
+        const container = document.getElementById('productsContainer');
+        if (!container) return;
+        let filtered = [...allProducts];
+        if (searchTerm.trim() !== "") {
+            const term = searchTerm.toLowerCase();
+            filtered = allProducts.filter(p => 
+                p.name.toLowerCase().includes(term) || 
+                (p.category && p.category.toLowerCase().includes(term)) ||
+                (p.description && p.description.toLowerCase().includes(term))
+            );
+        }
+        if (allProducts.length === 0) {
+            container.innerHTML = `<div class="no-products"><i class="fas fa-database"></i> 📌 No products added yet.<br><br>Connect Google Sheets with columns: name, category, price, image, description, whatsapp_link.<br>Update the GOOGLE_SHEETS_CSV_URL in code and refresh.</div>`;
+            return;
+        }
+        if (filtered.length === 0) {
+            container.innerHTML = `<div class="no-products"><i class="fas fa-box-open"></i> ✨ No products match your search. Try another keyword.</div>`;
+            return;
+        }
+        let html = `<div class="products-grid">`;
+        filtered.forEach(prod => {
+            const priceFormatted = typeof prod.price === 'number' ? `$${prod.price.toLocaleString()}` : `$${prod.price}`;
+            const catIcon = (prod.category === "Watches" || prod.category === "Tech Gadgets") ? "⌚" : "💎";
+            const whatsappUrl = prod.whatsappLink && prod.whatsappLink !== "#" ? prod.whatsappLink : "#";
+            html += `
+                <div class="product-card">
+                    <img class="product-img" src="${prod.image}" alt="${prod.name}" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%232a2a3a'/%3E%3Ctext x='50%25' y='50%25' font-size='24' fill='%23ffb347' text-anchor='middle' dy='.3em'%3E⚠️ Image Error%3C/text%3E%3C/svg%3E'">
+                    <div class="product-info">
+                        <div class="product-name">${escapeHtml(prod.name)}</div>
+                        <span class="product-category">${catIcon} ${escapeHtml(prod.category || 'Style')}</span>
+                        <div class="product-price">${priceFormatted} <span>only</span></div>
+                        <small>${escapeHtml(prod.description?.substring(0,70) || 'Timeless elegance')}</small>
+                    </div>
+                    <a href="${whatsappUrl}" target="_blank" class="order-btn" rel="noopener noreferrer">
+                        Order Now
+                    </a>
+                </div>
+            `;
+        });
+        html += `</div>`;
+        container.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+        if(!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    async function loadProductsAndDisplay() {
+        const container = document.getElementById('productsContainer');
+        if(container) container.innerHTML = `<div class="loader"><i class="fas fa-spinner fa-pulse"></i> Fetching collection from Google Sheets...</div>`;
+        const products = await fetchProductsFromSheet();
+        allProducts = products;
+        const searchValue = document.getElementById('searchInput')?.value || '';
+        renderProducts(searchValue);
+    }
+
+    function refreshProducts() {
+        loadProductsAndDisplay();
+    }
+
+    // ------------------------- MODAL LOGIC (Hidden dashboard) -------------------------
+    const passwordModal = document.getElementById('passwordModal');
+    const dashboardModal = document.getElementById('dashboardModal');
+    const logoBtn = document.getElementById('logoTriggerBtn');
+    const submitPassBtn = document.getElementById('submitPasswordBtn');
+    const closePassBtn = document.getElementById('closePasswordBtn');
+    const closeDashboardBtn = document.getElementById('closeDashboardBtn');
+    const adminPassInput = document.getElementById('adminPassword');
+
+    function openPasswordModal() {
+        if(passwordModal) {
+            passwordModal.classList.add('active');
+            if(adminPassInput) adminPassInput.value = '';
+        }
+    }
+    function closePasswordModal() {
+        if(passwordModal) passwordModal.classList.remove('active');
+    }
+    function openDashboardModal() {
+        renderReachChart();
+        if(dashboardModal) dashboardModal.classList.add('active');
+    }
+    function closeDashboardModal() {
+        if(dashboardModal) dashboardModal.classList.remove('active');
+    }
+
+    function verifyAndOpenDashboard() {
+        const entered = adminPassInput.value;
+        if (entered === "1234") {
+            closePasswordModal();
+            openDashboardModal();
+        } else {
+            alert("❌ Wrong password! Access denied.");
+            adminPassInput.value = "";
+        }
+    }
+
+    if(logoBtn) logoBtn.addEventListener('click', openPasswordModal);
+    if(submitPassBtn) submitPassBtn.addEventListener('click', verifyAndOpenDashboard);
+    if(closePassBtn) closePassBtn.addEventListener('click', closePasswordModal);
+    if(closeDashboardBtn) closeDashboardBtn.addEventListener('click', closeDashboardModal);
+    window.addEventListener('click', (e) => {
+        if(e.target === passwordModal) closePasswordModal();
+        if(e.target === dashboardModal) closeDashboardModal();
+    });
+
+    const searchInput = document.getElementById('searchInput');
+    if(searchInput) {
+        searchInput.addEventListener('input', (e) => {
+            renderProducts(e.target.value);
+        });
+    }
+
+    const refreshBtn = document.getElementById('refreshProductsBtn');
+    if(refreshBtn) refreshBtn.addEventListener('click', () => {
+        refreshProducts();
+    });
+
+    // ---------- SPLASH ANIMATION + INITIALIZE ----------
+    function initApp() {
+        trackAndGetReachData();
+        const splash = document.getElementById('splashScreen');
+        const mainAppDiv = document.getElementById('mainApp');
+        setTimeout(() => {
+            if(splash) splash.classList.add('splash-hidden');
+            setTimeout(() => {
+                if(mainAppDiv) {
+                    mainAppDiv.classList.add('visible');
+                }
+                if(splash) splash.style.display = 'none';
+            }, 600);
+        }, 2000); // 2 seconds splash duration
+        loadProductsAndDisplay();
+    }
+
+    initApp();
+</script>
+</body>
+</html>
